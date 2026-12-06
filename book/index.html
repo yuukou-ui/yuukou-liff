@@ -646,6 +646,37 @@
     .mc-legend .l4 { background: #fef2f2; border-color: #fecaca; }
     .sr-talk { display: block; text-align: center; font-size: 13px; color: var(--text-light); text-decoration: underline; text-underline-offset: 3px; margin: 14px 0 0; line-height: 1.7; }
     .sr-sib { font-size: 14px; color: var(--blue); }
+    /* ごきょうだいまとめて予約（2026-12-06 直し4・見本の1〜5）。色は今の変数だけ */
+    #famEntry { margin: 10px 0 0; }
+    .fam-or { text-align: center; font-size: 12px; color: var(--gray-light); margin: 12px 0 10px; }
+    .who { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px; border: 2px solid var(--blue); background: #eff6ff; border-radius: 12px; margin-bottom: 8px; font-weight: 700; font-size: 15px; color: var(--text); text-align: left; font-family: inherit; cursor: pointer; }
+    .who.off { border-color: var(--border); background: #fff; color: var(--gray-light); }
+    .who:disabled { cursor: default; }
+    .who .chk { width: 22px; height: 22px; border-radius: 6px; background: var(--blue); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 14px; flex: none; }
+    .who.off .chk { background: #fff; border: 2px solid var(--border); }
+    .who small { display: block; font-weight: 400; font-size: 12px; color: var(--text-light); }
+    .fam-below { margin-bottom: 4px; }
+    .fam-below .btn + .btn { margin-top: 10px; }
+    .fam-below .btn-back { margin-top: 4px; }
+    .seg { display: flex; background: var(--border-soft); border-radius: 10px; padding: 3px; margin-bottom: 12px; }
+    .seg button { flex: 1; border: none; background: none; font-family: inherit; text-align: center; font-size: 13px; font-weight: 700; padding: 9px 4px; border-radius: 8px; color: var(--gray); cursor: pointer; }
+    .seg button.on { background: #fff; color: var(--navy); box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+    .opt { display: block; width: 100%; text-align: left; font-family: inherit; color: var(--text); border: 2px solid #fed7aa; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; background: #fff; cursor: pointer; }
+    .opt.sel { background: var(--orange); border-color: var(--orange); color: #fff; }
+    .opt-t { font-weight: 800; font-size: 15px; margin-bottom: 4px; }
+    .opt-r { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; line-height: 1.7; }
+    .opt.full { border-color: var(--border); background: var(--border-soft); color: var(--gray-light); cursor: default; }
+    .opt.full .opt-t { margin-bottom: 0; }
+    .fam-none { text-align: center; font-size: 14px; color: var(--text-light); padding: 6px 0 2px; }
+    .lnk { display: block; width: 100%; background: none; border: none; font-family: inherit; text-align: center; font-size: 14px; font-weight: 700; color: var(--navy); padding: 10px; text-decoration: underline; cursor: pointer; margin-bottom: 8px; }
+    .fam-sep { display: flex; align-items: center; gap: 8px; padding: 11px 12px; border: 2px solid var(--border); border-radius: 12px; margin-bottom: 8px; background: #fff; }
+    .fam-sep.cur { border-color: var(--blue); background: #eff6ff; }
+    .fam-sep-main { flex: 1; min-width: 0; }
+    .fam-sep-name { display: block; font-weight: 700; font-size: 15px; }
+    .fam-sep-val { display: block; font-size: 13px; font-weight: 700; color: var(--text); margin-top: 2px; }
+    .fam-sep-val.empty { color: var(--gray-light); font-weight: 500; }
+    .fam-pick { flex: none; background: #fff; color: var(--navy); border: 1.5px solid var(--navy); border-radius: 10px; padding: 7px 12px; font-size: 13px; font-weight: 700; font-family: inherit; cursor: pointer; }
+    #famDoneActs .btn-back { margin-top: 4px; }
   </style>
 </head>
 <body>
@@ -680,7 +711,11 @@
   <div class="screen" id="screenSibling">
     <div class="card">
       <h2>誰の振替予約ですか？</h2>
-      <p class="subtitle">お名前を選んでください。</p>
+      <div id="famEntry" style="display:none;">
+        <button class="btn btn-primary" id="famEntryBtn" onclick="famStart()">ごきょうだいまとめて予約する</button>
+        <div class="fam-or">1人ずつ予約するとき</div>
+      </div>
+      <p class="subtitle" id="siblingSub">お名前を選んでください。</p>
       <div id="siblingList"></div>
       <button class="btn btn-back sr-sib" onclick="showRegister('sibling')">＋ ご家族も登録する</button>
     </div>
@@ -791,11 +826,43 @@
         <button class="btn btn-back" id="doneListBtn" onclick="doneList()">予約の一覧を見る</button>
         <p class="close-hint done-hint"><span id="doneReceiptLine">トークに予約の控えが残ります。<br></span>終わるときは、このまま閉じて大丈夫です。</p>
       </div>
+      <!-- ごきょうだいまとめて予約のときだけ（2026-12-06 直し4） -->
+      <div id="famDoneActs" style="display:none;">
+        <button class="btn btn-primary" id="famDoneMoreBtn" onclick="famDoneMore()">＋ 他の日もまとめて予約する</button>
+        <button class="btn btn-back" id="famDoneListBtn" onclick="famDoneList()">予約の一覧を見る</button>
+        <p class="close-hint done-hint"><span id="famReceiptLine">トークに予約の控えが残ります。<br></span>終わるときは、このまま閉じて大丈夫です。</p>
+      </div>
       <!-- 昔のフリーの画面だけ（今の動きのまま・2026-12-06） -->
       <div id="freeDoneHints" style="display:none;">
         <p class="close-hint">ありがとうございます。この画面は閉じて大丈夫です。</p>
         <p class="close-hint" id="receiptHint" style="margin-top:-6px;">トークに予約の控えが残ります。見当たらなくても、予約は有効です。</p>
       </div>
+    </div>
+  </div>
+
+  <!-- ごきょうだいまとめて予約：お休みする日 → だれが休むか → 振替先の日と時間（2026-12-06 直し4・見本の2〜4） -->
+  <div class="screen" id="screenFam">
+    <div class="card">
+      <div class="cal-hint" id="famHint">お休みする日を選んでください</div>
+      <div class="cal-deadline-hint" id="famDeadlineHint" style="display:none;"></div>
+      <div class="cal-nav">
+        <button class="cal-nav-btn" id="famPrevBtn" onclick="famMonth(-1)">‹</button>
+        <div class="cal-nav-month" id="famMonthLabel"></div>
+        <button class="cal-nav-btn" id="famNextBtn" onclick="famMonth(1)">›</button>
+      </div>
+      <div class="cal-grid" id="famGrid"></div>
+      <div class="error-msg" id="famError"></div>
+      <div class="fam-below" id="famBelow"></div>
+    </div>
+  </div>
+
+  <!-- ごきょうだいまとめて予約：確認（見本の5） -->
+  <div class="screen" id="screenFamConfirm">
+    <div class="card">
+      <h2>内容をご確認ください</h2>
+      <div class="confirm-box chg" id="famCfBox"></div>
+      <button class="btn btn-primary" id="famSubmitBtn" onclick="famSubmit()"></button>
+      <button class="btn btn-back" onclick="famBackFromConfirm()">&#8249; 戻る</button>
     </div>
   </div>
 
@@ -1005,7 +1072,7 @@
     return msg + '（番号 ' + code + '）';
   }
   // 通行証が切れたら、だまって開き直す（60秒以内の2回目は開き直さない＝くり返しの歯止め）
-  var REOPEN_WRITE_ACTIONS = ['submitReschedule', 'submitAbsence', 'cancelReschedule', 'changeReschedule', 'applyFreeBookings', 'selfRegister', 'askTeacher'];
+  var REOPEN_WRITE_ACTIONS = ['submitReschedule', 'submitAbsence', 'cancelReschedule', 'changeReschedule', 'applyFreeBookings', 'selfRegister', 'askTeacher', 'submitFamily'];
   function callApi(action, extra) {
     var body = { action: action, accessToken: freshToken() };
     if (extra) { for (var k in extra) { body[k] = extra[k]; } }
@@ -2187,6 +2254,7 @@
       }; })(s.sid);
       container.appendChild(btn);
     });
+    famEntryShow(students);   // ごきょうだいまとめて予約の入口（2026-12-06 直し4）
   }
 
   function backToSibling() {
@@ -3177,6 +3245,766 @@
       if (r2 && r2.ok && r2.data && r2.data.linked) { state.students = r2.data.students || []; selectStudentBySid(sid, home); }
       else selectStudentBySid(sid, home);
     }).catch(function() { selectStudentBySid(sid, home); });
+  }
+
+  // ============================================================
+  // ごきょうだいまとめて予約（2026-12-06 直し4・設計 B）。
+  // 1人ずつの予約の関数（startBookingFlow・renderCalendar・doSubmit など）は使わず、頭に fam の関数と別の画面（#screenFam・#screenFamConfirm）で作る。
+  // サーバー：familySlots（家族全員の空き枠）・submitFamily（全員ぶんまとめて確定。1人でもだめなら誰の分も入らない）
+  // ============================================================
+  var fam = null;
+
+  // 入口に出すのは、休会中（いま）でない・昔のフリーでない生徒が2人以上つながっているとき
+  function famEligible(students) {
+    return (students || []).filter(function(s) {
+      return !!s && !leaveNow(s) && s.classType !== 'free' && !!s.regularDay && !!s.regularTime;
+    });
+  }
+  function famEntryShow(students) {
+    var on = famEligible(students).length >= 2;
+    var el = document.getElementById('famEntry');
+    if (el) el.style.display = on ? '' : 'none';
+    var sub = document.getElementById('siblingSub');
+    if (sub) sub.style.display = on ? 'none' : '';   // 見本の1：見出しのすぐ下にまとめて予約・その下に「1人ずつ予約するとき」
+  }
+
+  // '17:00-18:20' → { s: 1020, e: 1100 }（読めなければ null。サーバーの timeToMinutes_ と同じ読み方）
+  function famMin(t) {
+    var p = String(t || '').split('-');
+    if (p.length !== 2) return null;
+    var a = p[0].trim().split(':'), b = p[1].trim().split(':');
+    var s = (parseInt(a[0], 10) || 0) * 60 + (parseInt(a[1], 10) || 0), e = (parseInt(b[0], 10) || 0) * 60 + (parseInt(b[1], 10) || 0);
+    return e > s ? { s: s, e: e } : null;
+  }
+  function famHm(min) { return Math.floor(min / 60) + ':' + ('0' + (min % 60)).slice(-2); }
+  function famDow(dateStr) {
+    var p = String(dateStr).split('/');
+    return new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10)).getDay();
+  }
+
+  // その子が、その日に振替で入れそうな枠（今の画面と同じふるい：自分の予約と同じ日時でない・ownBookedHit・自分の曜日なら ownTimeHit）。
+  // 席（remaining）はここではふるわない（famOptions が「満席」の行にする・別々に選ぶときは famSepSlots が remaining > 0 だけにする）
+  function famCands(m, dateStr) {
+    var booked = m.bookedSlots || [];
+    var isMyDay = DAY_MAP[m.regularDay] === famDow(dateStr);
+    return (m.slots || []).filter(function(s) {
+      if (s.date !== dateStr) return false;
+      if (booked.indexOf(s.date + '_' + s.time) >= 0) return false;
+      if (ownBookedHit(booked, m.regularTime, s.date, s.time)) return false;
+      if (isMyDay && ownTimeHit(m.regularTime, s.time, dateStr === m.absentDate)) return false;
+      return true;
+    });
+  }
+
+  // そろえる決まり（設計 B-3）。members＝[{ sid, name, regularDay, regularTime, need, slots, bookedSlots, absentDate }]、mode＝'start'（来る時間）／'end'（帰る時間）
+  // 返す：[{ key: 分, label: 'H:MM', ok: 席が足りるか, picks: [{ sid, name, time: 枠の時間, label: その子の長さの時間 }] }]（早い順）
+  // 席：全員の need の合計 ≦ 選んだ枠の remaining のいちばん小さい数（famOver がオンで2人以上なら ＋1）。これは目安で、最後はサーバーが決める
+  function famOptions(members, dateStr, mode, famOver) {
+    var list = members || [];
+    if (!list.length) return [];
+    var maps = list.map(function(m) {
+      var reg = famMin(m.regularTime), by = {};
+      famCands(m, dateStr).forEach(function(s) {
+        var t = famMin(s.time);
+        if (!t) return;
+        var k = mode === 'end' ? t.s + (reg ? reg.e - reg.s : t.e - t.s) : t.s;
+        if (!by[k] || Number(s.remaining) > Number(by[k].remaining)) by[k] = s;
+      });
+      return by;
+    });
+    var keys = Object.keys(maps[0]).map(Number).sort(function(a, b) { return a - b; });
+    var plus = (famOver && list.length >= 2) ? 1 : 0;
+    var rows = [];
+    keys.forEach(function(k) {
+      if (!maps.every(function(by) { return !!by[k]; })) return;
+      var need = 0, minLeft = Infinity;
+      var picks = list.map(function(m, i) {
+        var s = maps[i][k];
+        need += Number(m.need) || 1;
+        minLeft = Math.min(minLeft, Number(s.remaining) || 0);
+        return { sid: m.sid, name: m.name, time: s.time, label: ownTimeLabel(s.time, m.regularTime) };
+      });
+      rows.push({ key: k, label: famHm(k), ok: need <= minLeft + plus, picks: picks });
+    });
+    return rows;
+  }
+
+  // 別々に選ぶとき：その子1人の、席のある枠
+  function famSepSlots(m, dateStr) {
+    return famCands(m, dateStr).filter(function(s) { return s.remaining > 0; });
+  }
+
+  function famMember(sid) {
+    for (var i = 0; i < (fam ? fam.members.length : 0); i++) { if (fam.members[i].sid === sid) return fam.members[i]; }
+    return null;
+  }
+  function famChecked() {
+    return fam.members.filter(function(m) { return !!fam.checked[m.sid]; });
+  }
+  function famInLeave(m, dateStr) {
+    var l = m && m.leave;
+    return !!(l && ymOf(dateStr) >= l.from && (!l.to || ymOf(dateStr) < l.to));
+  }
+  function famMonthOpen(dateStr) { return !fam.openMonths || fam.openMonths.indexOf(ymOf(dateStr)) >= 0; }
+  function famDeadline() { return monthEndAfter(fam.absentDate, 1); }   // お休みした月の翌月末（今の deadlineFor と同じ決まり）
+  // その日にお稽古のある子（いつもの曜日・休会の月でない・まだ始まっていない）
+  function famLessonKids(dateStr) {
+    var dow = famDow(dateStr), today = formatDate(new Date());
+    return fam.members.filter(function(m) {
+      if (DAY_MAP[m.regularDay] !== dow || famInLeave(m, dateStr)) return false;
+      if (dateStr === today && isPastRegularStart(m.regularTime)) return false;
+      return true;
+    });
+  }
+  // その日をもう振替済み・お休み登録済みか（'' ＝まだ）
+  function famStatus(m, dateStr) {
+    var hit = (m.bookings || []).filter(function(b) { return b.bookingType !== 'free' && b.absentDate === dateStr; })[0];
+    if (!hit) return '';
+    return hit.pending ? 'お休み登録済み' : '振替済み';
+  }
+  function famMixed(ms) {
+    var lens = {};
+    ms.forEach(function(m) { var r = famMin(m.regularTime); lens[r ? r.e - r.s : 0] = true; });
+    return Object.keys(lens).length > 1;
+  }
+  function famDayOk(ms, dateStr) {
+    var ok = function(r) { return r.ok; };
+    return famOptions(ms, dateStr, 'start', fam.famOver).some(ok) || (famMixed(ms) && famOptions(ms, dateStr, 'end', fam.famOver).some(ok));
+  }
+
+  // 家族全員の空き枠を取り直す（失敗は Error(サーバーの error か 'NET')）
+  function famLoad() {
+    return callApi('familySlots').then(function(res) {
+      if (!res || !res.ok || !res.data) throw new Error(res && res.error ? res.error : 'NET');
+      var d = res.data, list = [];
+      (d.members || []).forEach(function(x) {
+        var raw = findStudent(x.sid);
+        if (!raw || raw.classType === 'free' || !raw.regularDay || !raw.regularTime || leaveNow(raw)) return;
+        raw.bookings = raw.bookings || [];
+        var e = enrichStudent(raw);
+        list.push({ sid: x.sid, name: e.name, regularDay: e.regularDay, regularTime: e.regularTime, need: Number(x.need) || 1,
+          slots: x.slots || [], bookedSlots: e.bookedSlots, leave: e.leave, bookings: raw.bookings, absentDate: fam.absentDate });
+      });
+      fam.members = list;
+      fam.closedDates = d.closedDates || [];
+      fam.openMonths = d.openMonths || null;
+      fam.famOver = !!d.famOver;
+    });
+  }
+
+  // 入口：ごきょうだいまとめて予約する（B-1 → B-2）
+  function famStart() {
+    if (state.stale) { whenFresh(famStart); return; }
+    var now = new Date();
+    fam = { members: [], closedDates: [], openMonths: null, famOver: false, view: new Date(now.getFullYear(), now.getMonth(), 1),
+      step: 'absent', absentDate: '', checked: {}, date: '', align: 'start', optKey: null, sepCur: null, sepDate: '', sepPick: {}, plan: null, busy: false };
+    showLoading('予約枠を確認しています…');
+    famLoad().then(famShow).catch(function(err) {
+      backToSibling();
+      uiAlert(failText(err && err.message));
+    });
+  }
+
+  function famSteps(n) {
+    for (var i = 1; i <= 3; i++) {
+      var el = document.getElementById('step' + i);
+      el.className = 'step-item' + (i < n ? ' done' : (i === n ? ' active' : ''));
+    }
+  }
+  function famShow() {
+    showScreenById('screenFam');
+    famRender();
+  }
+  function famRender() {
+    var hint = document.getElementById('famHint');
+    var cur = fam.step === 'sep' ? famMember(fam.sepCur) : null;
+    hint.className = fam.step === 'absent' ? 'cal-hint' : 'cal-hint makeup';
+    hint.textContent = fam.step === 'absent' ? 'お休みする日を選んでください'
+      : (cur ? cur.name + 'さんの振替先の日を選んでください' : '振替先の日を選んでください');
+    var dh = document.getElementById('famDeadlineHint');
+    if (fam.step !== 'absent' && fam.absentDate) {
+      var dl = famDeadline();
+      dh.innerHTML = '振替先は <b>' + deadlineLabel(dl) + '</b> までの日から選べます（あと' + Math.max(daysLeft(dl), 0) + '日）。' + DEADLINE_WARN;
+      dh.style.display = 'block';
+    } else {
+      dh.style.display = 'none';
+    }
+    famSteps(fam.step === 'absent' ? 1 : 2);
+    famRenderCal();
+    famRenderBelow();
+  }
+
+  function famMonth(delta) {
+    var d = new Date(fam.view);
+    d.setMonth(d.getMonth() + delta);
+    fam.view = d;
+    famRenderCal();
+  }
+  function famRenderCal() {
+    var grid = document.getElementById('famGrid');
+    grid.innerHTML = '';
+    DAY_NAMES.forEach(function(d, i) {
+      var head = document.createElement('div');
+      head.className = 'cal-dow' + (i === 0 ? ' sun' : (i === 6 ? ' sat' : ''));
+      head.textContent = d;
+      grid.appendChild(head);
+    });
+    var year = fam.view.getFullYear(), month = fam.view.getMonth();
+    var startDow = new Date(year, month, 1).getDay(), last = new Date(year, month + 1, 0).getDate();
+    var today = new Date(); today.setHours(0, 0, 0, 0);
+    for (var i = startDow - 1; i >= 0; i--) grid.appendChild(famCell(new Date(year, month, -i), true, today));
+    for (var dd = 1; dd <= last; dd++) grid.appendChild(famCell(new Date(year, month, dd), false, today));
+    var fill = (7 - ((startDow + last) % 7)) % 7;
+    for (var k = 1; k <= fill; k++) grid.appendChild(famCell(new Date(year, month + 1, k), true, today));
+    document.getElementById('famMonthLabel').textContent = year + '年' + (month + 1) + '月';
+    var nowMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+    document.getElementById('famPrevBtn').disabled = fam.view.getTime() <= nowMonth.getTime();
+    document.getElementById('famNextBtn').disabled = fam.view.getTime() >= new Date(today.getFullYear(), today.getMonth() + 2, 1).getTime();
+  }
+
+  // カレンダーのます（今の buildCalCell と同じ見た目のクラス）
+  function famCell(date, isOther, today) {
+    var cell = document.createElement('div');
+    cell.className = 'cal-cell';
+    var num = document.createElement('span');
+    num.className = 'num';
+    num.textContent = date.getDate();
+    cell.appendChild(num);
+    var badge = function(text) {
+      var b = document.createElement('span');
+      b.className = 'badge';
+      b.textContent = text;
+      cell.appendChild(b);
+    };
+    var dateStr = formatDate(date);
+    if (isOther) { cell.classList.add('other'); return cell; }
+    if (date.getTime() < today.getTime()) { cell.classList.add('past'); return cell; }
+    if (date.getTime() === today.getTime()) cell.classList.add('today');
+
+    if (fam.step === 'absent') {
+      // 青枠：家族のだれかのいつもの曜日で、開講していて（休講日でない・公開済みの月）、まだ始まっていない日。印はその日にお稽古のある人数
+      if ((fam.closedDates || []).indexOf(dateStr) >= 0 || !famMonthOpen(dateStr)) return cell;
+      var kids = famLessonKids(dateStr);
+      if (!kids.length) return cell;
+      cell.classList.add(fam.absentDate === dateStr ? 'selected-absent' : 'my-day');
+      badge(kids.length + '人');
+      cell.onclick = function() { famPickAbsent(dateStr); };
+      return cell;
+    }
+
+    var cur = fam.step === 'sep' ? famMember(fam.sepCur) : null;
+    var ms = fam.step === 'sep' ? (cur ? [cur] : []) : famChecked();
+    // 期限より後・休会の月は選べない（今の beyond）
+    if (dateStr > famDeadline()) {
+      cell.classList.add('beyond');
+      cell.onclick = function() { showError('famError', '振替先は ' + deadlineLabel(famDeadline()) + ' までの日からお選びください。'); };
+      return cell;
+    }
+    if (ms.some(function(m) { return famInLeave(m, dateStr); })) {
+      cell.classList.add('beyond');
+      cell.onclick = function() { showError('famError', jpYm(ymOf(dateStr)) + 'は休会の月のため、この日は選べません。'); };
+      return cell;
+    }
+
+    if (fam.step === 'makeup') {
+      var any = ms.some(function(m) { return (m.slots || []).some(function(s) { return s.date === dateStr; }); });
+      if (fam.date === dateStr) {
+        cell.classList.add('selected-makeup');
+        var row = famSelRow();
+        badge(row ? shortStartHour(row.picks[0].time) : '選択中');
+      } else if (fam.absentDate === dateStr) {
+        cell.classList.add('selected-absent');
+      } else if (any) {
+        cell.classList.add('open-class');
+        if (!famDayOk(ms, dateStr)) cell.classList.add('full');   // そろって入れる時間が無い日（押せる。押すと「別々に選ぶ」へ進める）
+      }
+      if (any) {
+        cell.style.cursor = 'pointer';
+        cell.onclick = function() { famPickDate(dateStr); };
+      }
+      return cell;
+    }
+
+    // 別々に選ぶ：今選んでいる子の日だけ押せる。選んだ日は、だいだい
+    var picked = famChecked().filter(function(m) { var p = fam.sepPick[m.sid]; return p && p.date === dateStr; });
+    var open = cur ? famSepSlots(cur, dateStr).length > 0 : false;
+    var has = cur ? (cur.slots || []).some(function(s) { return s.date === dateStr; }) : false;
+    if (fam.sepDate === dateStr && cur) {
+      cell.classList.add('selected-makeup');
+      badge('選択中');
+    } else if (picked.length) {
+      cell.classList.add('selected-makeup');
+      badge(shortStartHour(fam.sepPick[picked[0].sid].time));
+    } else if (fam.absentDate === dateStr) {
+      cell.classList.add('selected-absent');
+    } else if (has) {
+      cell.classList.add('open-class');
+      if (!open) cell.classList.add('full');
+    }
+    if (open) {
+      cell.style.cursor = 'pointer';
+      cell.onclick = function() { famSepDate(dateStr); };
+    }
+    return cell;
+  }
+
+  // ボタンを作る（文字は textContent）
+  function famBtn(cls, text, fn, id) {
+    var b = document.createElement('button');
+    b.className = cls;
+    b.textContent = text;
+    if (id) b.id = id;
+    b.onclick = fn;
+    return b;
+  }
+
+  // カレンダーの下（B-2 だれが休むか／B-3 時間／B-4 別々に選ぶ）
+  function famRenderBelow() {
+    var box = document.getElementById('famBelow');
+    box.innerHTML = '';
+    var add = function(el) { box.appendChild(el); return el; };
+    var hintEl = function(text) { var h = document.createElement('div'); h.className = 'cal-hint makeup'; h.textContent = text; return add(h); };
+
+    if (fam.step === 'absent') {
+      if (fam.absentDate) {
+        hintEl(formatDateLabel(fam.absentDate) + 'にお休みする方');
+        famLessonKids(fam.absentDate).forEach(function(m) {
+          var st = famStatus(m, fam.absentDate);
+          var on = !st && !!fam.checked[m.sid];
+          var b = document.createElement('button');
+          b.className = 'who' + (on ? '' : ' off');
+          var chk = document.createElement('span');
+          chk.className = 'chk';
+          chk.textContent = on ? '✓' : '';
+          var txt = document.createElement('div');
+          txt.appendChild(document.createTextNode(m.name));
+          var sm = document.createElement('small');
+          sm.textContent = m.regularTime + (st ? '　' + st : '');
+          txt.appendChild(sm);
+          b.appendChild(chk); b.appendChild(txt);
+          if (st) b.disabled = true;
+          else b.onclick = function() { famToggle(m.sid); };
+          add(b);
+        });
+        var n = famChecked().length;
+        var go = add(famBtn('btn btn-primary', n + '人の振替先を選ぶ', famGoMakeup, 'famGoBtn'));
+        var later = add(famBtn('btn btn-later', '振替先はあとで選ぶ', famLater));
+        go.disabled = later.disabled = n === 0;
+      }
+      add(famBtn('btn btn-back', '‹ お名前の選択に戻る', famBackToSibling));
+      return;
+    }
+
+    var ms = famChecked();
+    if (fam.step === 'makeup') {
+      if (fam.date) {
+        hintEl(formatDateLabel(fam.date) + 'の時間を選んでください');
+        if (famMixed(ms)) {
+          var seg = document.createElement('div');
+          seg.className = 'seg';
+          [['start', '来る時間をそろえる'], ['end', '帰る時間をそろえる']].forEach(function(x) {
+            seg.appendChild(famBtn(fam.align === x[0] ? 'on' : '', x[1], function() { famAlign(x[0]); }));
+          });
+          add(seg);
+        }
+        var rows = famOptions(ms, fam.date, famMixed(ms) ? fam.align : 'start', fam.famOver);
+        rows.forEach(function(r) {
+          var o = document.createElement('button');
+          o.className = 'opt' + (r.ok ? (fam.optKey === r.key ? ' sel' : '') : ' full');
+          var t = document.createElement('div');
+          t.className = 'opt-t';
+          t.textContent = r.label + (fam.align === 'end' && famMixed(ms) ? ' に帰る' : ' に来る') + (r.ok ? '' : '　満席');
+          o.appendChild(t);
+          if (r.ok) {
+            r.picks.forEach(function(p) {
+              var line = document.createElement('div');
+              line.className = 'opt-r';
+              var a = document.createElement('span'); a.textContent = p.name;
+              var b = document.createElement('span'); b.textContent = p.label;
+              line.appendChild(a); line.appendChild(b);
+              o.appendChild(line);
+            });
+            o.onclick = function() { famPickOpt(r.key); };
+          } else {
+            o.disabled = true;
+          }
+          add(o);
+        });
+        if (!rows.length) {
+          var none = document.createElement('div');
+          none.className = 'fam-none';
+          none.textContent = 'そろえられる時間がありません';
+          add(none);
+        }
+      }
+      add(famBtn('lnk', '別々に選ぶ', famToSep, 'famSepLnk'));
+      add(famBtn('btn btn-primary', 'この内容で確認する', famConfirm, 'famGoBtn')).disabled = !famSelRow();
+      add(famBtn('btn btn-back', '‹ 戻る', famBackToAbsent));
+      return;
+    }
+
+    // 別々に選ぶ（B-4）
+    var cur = famMember(fam.sepCur);
+    if (cur && fam.sepDate) {
+      var slots = famSepSlots(cur, fam.sepDate);
+      var wrap = document.createElement('div');
+      wrap.className = 'cal-slots';
+      wrap.id = 'famSlotBox';
+      var tt = document.createElement('div');
+      tt.className = 'cal-slots-title';
+      tt.textContent = formatDateLabel(fam.sepDate) + ' の時間を選んでください';
+      var g = document.createElement('div');
+      g.className = 'cal-slot-grid';
+      slots.forEach(function(s) {
+        var b = famBtn('cal-slot-btn', ownTimeLabel(s.time, cur.regularTime), function() { famSepTime(s.time); });
+        var rem = document.createElement('span');
+        rem.className = 'cal-slot-remaining';
+        rem.textContent = '残り ' + s.remaining + ' 枠';
+        b.appendChild(rem);
+        g.appendChild(b);
+      });
+      wrap.appendChild(tt); wrap.appendChild(g);
+      add(wrap);
+    }
+    ms.forEach(function(m) {
+      var p = fam.sepPick[m.sid];
+      var row = document.createElement('div');
+      row.className = 'fam-sep' + (m.sid === fam.sepCur ? ' cur' : '');
+      var nm = document.createElement('span'); nm.className = 'fam-sep-name'; nm.textContent = m.name;
+      var val = document.createElement('span'); val.className = 'fam-sep-val' + (p ? '' : ' empty');
+      val.textContent = p ? formatDateLabel(p.date) + ownTimeLabel(p.time, m.regularTime) : '未選択';
+      var main = document.createElement('div'); main.className = 'fam-sep-main';
+      main.appendChild(nm); main.appendChild(val);
+      row.appendChild(main);
+      row.appendChild(famBtn('fam-pick', '選ぶ', function() { famSepChoose(m.sid); }));
+      add(row);
+    });
+    add(famBtn('lnk', 'そろえて選ぶ', famToTogether));
+    add(famBtn('btn btn-primary', 'この内容で確認する', famConfirm, 'famGoBtn')).disabled = !famPlan();
+    add(famBtn('btn btn-back', '‹ 戻る', famBackToAbsent));
+  }
+
+  // --- B-2：お休みする日・だれが休むか ---
+  function famPickAbsent(dateStr) {
+    hideError('famError');
+    fam.absentDate = dateStr;
+    fam.checked = {};
+    fam.members.forEach(function(m) { m.absentDate = dateStr; });
+    famLessonKids(dateStr).forEach(function(m) { if (!famStatus(m, dateStr)) fam.checked[m.sid] = true; });   // 最初は全員にチェック
+    famRender();
+    focusCalendar('screenFam', 'famGoBtn');
+  }
+  function famToggle(sid) {
+    if (fam.checked[sid]) delete fam.checked[sid]; else fam.checked[sid] = true;
+    famRenderBelow();
+  }
+  function famGoMakeup() {
+    if (!famChecked().length) return;
+    hideError('famError');
+    fam.step = 'makeup';
+    fam.date = ''; fam.optKey = null; fam.align = 'start';
+    fam.sepCur = null; fam.sepDate = ''; fam.sepPick = {};
+    famRender();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  function famBackToAbsent() {
+    hideError('famError');
+    fam.step = 'absent';
+    fam.date = ''; fam.optKey = null; fam.sepCur = null; fam.sepDate = '';
+    famRender();
+  }
+  function famBackToSibling() {
+    fam = null;
+    hideError('famError');
+    backToSibling();
+  }
+
+  // --- B-3：そろえて選ぶ ---
+  function famPickDate(dateStr) {
+    hideError('famError');
+    fam.date = dateStr;
+    fam.optKey = null;
+    famRender();
+    focusCalendar('screenFam', 'famGoBtn');
+  }
+  function famAlign(mode) {
+    fam.align = mode;
+    fam.optKey = null;
+    famRender();
+  }
+  function famPickOpt(key) {
+    fam.optKey = key;
+    famRender();
+    focusCalendar('screenFam', 'famGoBtn');
+  }
+  // 選んでいる行（席の足りる行だけ）
+  function famSelRow() {
+    if (!fam || fam.step !== 'makeup' || !fam.date || fam.optKey === null) return null;
+    var ms = famChecked();
+    var rows = famOptions(ms, fam.date, famMixed(ms) ? fam.align : 'start', fam.famOver);
+    for (var i = 0; i < rows.length; i++) { if (rows[i].key === fam.optKey && rows[i].ok) return rows[i]; }
+    return null;
+  }
+
+  // --- B-4：別々に選ぶ ---
+  function famToSep() {
+    hideError('famError');
+    fam.step = 'sep';
+    fam.sepPick = {};
+    var ms = famChecked();
+    fam.sepCur = ms.length ? ms[0].sid : null;
+    fam.sepDate = '';
+    famRender();
+    focusCalendar('screenFam', '');
+  }
+  function famToTogether() {
+    hideError('famError');
+    fam.step = 'makeup';
+    fam.date = ''; fam.optKey = null; fam.sepCur = null; fam.sepDate = '';
+    famRender();
+    focusCalendar('screenFam', '');
+  }
+  function famSepChoose(sid) {
+    hideError('famError');
+    fam.sepCur = sid;
+    fam.sepDate = '';
+    famRender();
+    focusCalendar('screenFam', '');
+  }
+  function famSepDate(dateStr) {
+    hideError('famError');
+    fam.sepDate = dateStr;
+    famRender();
+    focusCalendar('screenFam', 'famSlotBox');
+  }
+  function famSepTime(time) {
+    if (fam.sepCur === null || !fam.sepDate) return;   // sid は 0 からなので、0 を「無い」と読まない
+    fam.sepPick[fam.sepCur] = { date: fam.sepDate, time: time };
+    var next = famChecked().filter(function(m) { return !fam.sepPick[m.sid]; })[0];
+    fam.sepCur = next ? next.sid : null;
+    fam.sepDate = '';
+    famRender();
+    focusCalendar('screenFam', next ? '' : 'famGoBtn');
+  }
+
+  // 送る中身：[{ sid, name, regularTime, absentDate, newDate, newTime }]（そろわなければ null）
+  function famPlan() {
+    if (!fam || !fam.absentDate) return null;
+    var ms = famChecked();
+    if (!ms.length) return null;
+    if (fam.step === 'makeup') {
+      var row = famSelRow();
+      if (!row) return null;
+      return row.picks.map(function(p) {
+        var m = famMember(p.sid);
+        return { sid: p.sid, name: m.name, regularTime: m.regularTime, absentDate: fam.absentDate, newDate: fam.date, newTime: p.time };
+      });
+    }
+    if (fam.step === 'sep') {
+      if (!ms.every(function(m) { return !!fam.sepPick[m.sid]; })) return null;
+      return ms.map(function(m) {
+        var p = fam.sepPick[m.sid];
+        return { sid: m.sid, name: m.name, regularTime: m.regularTime, absentDate: fam.absentDate, newDate: p.date, newTime: p.time };
+      });
+    }
+    return null;
+  }
+
+  // --- B-5：確認と確定 ---
+  function famRow(label, value) {
+    var r = document.createElement('div');
+    r.className = 'confirm-row';
+    var a = document.createElement('span'); a.className = 'confirm-label'; a.textContent = label;
+    var b = document.createElement('span'); b.className = 'confirm-value'; b.textContent = value;
+    r.appendChild(a); r.appendChild(b);
+    return r;
+  }
+  function famConfirm() {
+    var plan = famPlan();
+    if (!plan) return;
+    fam.plan = plan;
+    var box = document.getElementById('famCfBox');
+    box.innerHTML = '';
+    box.appendChild(famRow('お休みする日', formatDateLabel(fam.absentDate)));
+    var oneDay = plan.every(function(p) { return p.newDate === plan[0].newDate; });
+    if (oneDay) box.appendChild(famRow('振替先', formatDateLabel(plan[0].newDate)));   // 全員同じ日なら、日は1行にまとめる
+    plan.forEach(function(p) {
+      box.appendChild(famRow(p.name, (oneDay ? '' : formatDateLabel(p.newDate)) + ownTimeLabel(p.newTime, p.regularTime)));
+    });
+    var sb = document.getElementById('famSubmitBtn');
+    sb.disabled = false;
+    sb.textContent = plan.length + '人ぶんを確定する';
+    showScreenById('screenFamConfirm');
+    famSteps(3);
+  }
+  function famBackFromConfirm() {
+    if (fam && fam.busy) return;
+    famShow();
+  }
+
+  // 控えをトークに書く（今の writeReceipt と同じ。書けなかったときの pushReceipt には1人目の sid）
+  function famWriteReceipt(receiptText, sid) {
+    if (!receiptText) return Promise.resolve();
+    if (!canSelfReceipt()) return Promise.resolve();
+    var fallback = function() {
+      return callApi('pushReceipt', { sid: sid, receiptText: receiptText }).catch(function(){});
+    };
+    try {
+      return liff.sendMessages([{ type: 'text', text: receiptText }]).catch(fallback);
+    } catch (e) { return fallback(); }
+  }
+
+  function famSubmit() {
+    if (!fam || !fam.plan || fam.busy) return;   // 2回押しても送るのは1回
+    var plan = fam.plan;
+    var btn = document.getElementById('famSubmitBtn');
+    var label = plan.length + '人ぶんを確定する';
+    var reset = function() { fam.busy = false; btn.disabled = false; btn.textContent = label; };
+    fam.busy = true;
+    btn.disabled = true;
+    btn.textContent = '処理中...';
+    var items = plan.map(function(p) { return { sid: p.sid, absentDate: p.absentDate, newDate: p.newDate, newTime: p.newTime }; });
+    var self = canSelfReceipt();
+    // 1人だけのとき（チェックを1人にした）は、サーバーの submitFamily が2件からなので、今の1人ずつの確定で送る
+    var call = items.length === 1
+      ? callApi('submitReschedule', { sid: items[0].sid, absentDate: items[0].absentDate, newDate: items[0].newDate, newTime: items[0].newTime, selfReceipt: self })
+      : callApi('submitFamily', { items: items, selfReceipt: self });
+    call.then(function(res) {
+      if (!res || !res.ok) { reset(); uiAlert(failText(res ? res.error : 'NET')); return; }
+      if (!res.data || !res.data.success) {
+        reset();
+        // B-6：サーバーの文をそのまま出し、OK で時間えらびへ戻す（空き枠は取り直す）
+        uiAlert((res.data && res.data.message) ? res.data.message : failText(res.error)).then(famAfterReject);
+        return;
+      }
+      famWriteReceipt(res.data.receiptText, items[0].sid);
+      famLocalBooked(plan);
+      fam.busy = false;
+      btn.disabled = false; btn.textContent = label;
+      famDone(plan.map(function(p) { return [p.name, formatDateLabel(p.newDate) + ownTimeLabel(p.newTime, p.regularTime)]; }), '振替予約が完了しました', true);
+    }).catch(function(err) {
+      reset();
+      uiAlert(failText(err && err.message));
+    });
+  }
+
+  // 手元の覚え（state.students の bookings）を新しくする。一覧を見るときは myBookings を読み直す
+  function famLocalBooked(plan) {
+    plan.forEach(function(p) {
+      var raw = findStudent(p.sid);
+      if (!raw) return;
+      raw.bookings = raw.bookings || [];
+      var ex = raw.bookings.filter(function(b) { return b.bookingType !== 'free' && b.absentDate === p.absentDate && b.pending; })[0];
+      if (ex) { ex.newDate = p.newDate; ex.newTime = p.newTime; ex.pending = false; }
+      else raw.bookings.push({ absentDate: p.absentDate, absentTime: p.regularTime, newDate: p.newDate, newTime: p.newTime, bookingType: 'makeup' });
+    });
+    homeCacheSave();
+  }
+
+  // B-6：断られたら空き枠を取り直して、時間えらび（B-3）へ戻す
+  function famAfterReject() {
+    showLoading('予約枠を確認しています…');
+    famLoad().then(function() {
+      fam.step = 'makeup';
+      fam.optKey = null; fam.sepCur = null; fam.sepDate = ''; fam.sepPick = {};
+      if (fam.date) fam.view = new Date(parseInt(fam.date.slice(0, 4), 10), parseInt(fam.date.slice(5, 7), 10) - 1, 1);
+      famShow();
+    }).catch(function(err) {
+      famShow();
+      uiAlert(failText(err && err.message));
+    });
+  }
+
+  // 完了の画面（今の #screen4）。rows＝[[名前, 中身]]
+  function famDone(rows, title, hasReceipt, warnDeadline) {
+    var det = document.getElementById('successDetail');
+    det.innerHTML = '';
+    det.style.whiteSpace = '';
+    rows.forEach(function(r) { det.appendChild(famRow(r[0], r[1])); });
+    if (warnDeadline) {
+      var w = document.createElement('div');
+      w.className = 'success-deadline';
+      var sp = document.createElement('span');
+      sp.className = 'warn';
+      sp.textContent = DEADLINE_WARN;
+      w.appendChild(sp);
+      det.appendChild(w);
+    }
+    document.querySelector('#screen4 .success-msg').textContent = title;
+    document.getElementById('doneActs').style.display = 'none';
+    document.getElementById('freeDoneHints').style.display = 'none';
+    document.getElementById('famDoneActs').style.display = '';
+    document.getElementById('famReceiptLine').style.display = hasReceipt ? '' : 'none';
+    showScreen(4);
+  }
+  function famDoneHide() { document.getElementById('famDoneActs').style.display = 'none'; }
+  // ＋ 他の日もまとめて予約する（B-2 へ・familySlots を取り直す）
+  function famDoneMore() {
+    famDoneHide();
+    famStart();
+  }
+  // 予約の一覧を見る（名前えらびへ。myBookings を読み直して件数を新しく）
+  function famDoneList() {
+    famDoneHide();
+    fam = null;
+    showLoading('予約を確認しています…');
+    callApi('myBookings').then(function(r2) {
+      if (r2 && r2.ok && r2.data && r2.data.linked) { state.students = r2.data.students || []; homeCacheSave(); }
+      state.mode = 'siblings';
+      backToSibling();
+    }).catch(function() { state.mode = 'siblings'; backToSibling(); });
+  }
+
+  // --- B-7：振替先はあとで選ぶ（今の submitAbsence を1人ずつ順に） ---
+  function famLater() {
+    if (!fam || fam.busy) return;
+    var ms = famChecked();
+    if (!ms.length) return;
+    var absent = fam.absentDate, dl = famDeadline();
+    uiConfirm(formatDateLabel(absent) + 'を、' + ms.length + '人ぶんお休みとして登録します。\n\n振替先は ' + deadlineLabel(dl) + ' までにお選びください。\n' + DEADLINE_WARN,
+      { okText: '登録する', cancelText: 'やめる' }).then(function(yes) {
+      if (!yes || fam.busy) return;
+      fam.busy = true;
+      showLoading('登録しています…');
+      var done = [], i = 0;
+      var stop = function(why) {
+        fam.busy = false;
+        homeCacheSave();
+        var rest = ms.slice(i).map(function(m) { return m.name; });
+        var msg = (done.length ? done.map(function(d) { return d.name; }).join('・') + 'さんは登録しました。' : '') +
+          rest.join('・') + 'さんは登録できませんでした：' + why;
+        uiAlert(msg).then(function() {
+          showLoading('予約枠を確認しています…');
+          famLoad().then(function() { famPickAbsent(absent); famShow(); })
+            .catch(function(err) { famShow(); uiAlert(failText(err && err.message)); });
+        });
+      };
+      var next = function() {
+        if (i >= ms.length) {
+          fam.busy = false;
+          homeCacheSave();
+          famDone([['お休みする日', formatDateLabel(absent)]].concat(done.map(function(d) { return [d.name, '期限 ' + deadlineLabel(d.deadline)]; })), 'お休みを登録しました', false, true);
+          return;
+        }
+        var m = ms[i];
+        callApi('submitAbsence', { sid: m.sid, absentDate: absent }).then(function(res) {
+          if (!res || !res.ok || !res.data || !res.data.success) {
+            stop((res && res.data && res.data.message) ? res.data.message : failText(res && res.error ? res.error : 'NET'));
+            return;
+          }
+          var d = res.data.deadline || dl;
+          var raw = findStudent(m.sid);
+          if (raw) {
+            raw.bookings = raw.bookings || [];
+            raw.bookings.push({ absentDate: absent, absentTime: m.regularTime, newDate: '', newTime: '', bookingType: 'makeup', pending: true, deadline: d });
+          }
+          done.push({ name: m.name, deadline: d });
+          i++;
+          next();
+        }).catch(function(err) { stop(failText(err && err.message)); });
+      };
+      next();
+    });
   }
 
   // ============================================================
