@@ -517,6 +517,36 @@
     .home-past[open] > summary::before { transform: rotate(90deg); }
     .home-past .home-booking { background: var(--border-soft); padding: 10px 14px; margin-bottom: 8px; }
     .home-past .home-booking-absent { font-size: 14px; color: var(--text-light); }
+    /* ホーム：並び（新しく予約 → お稽古日 → 一覧）と確定した振替の行（2026-12-06 見本の1） */
+    #homeNewBtn { margin-top: 6px; }
+    #screenHome .mc-open { margin: 10px 0 0; font-size: 14px; padding: 12px; }
+    #homeBookings { margin-top: 12px; }
+    .home-booking.hb-row { display: block; padding: 13px 14px; margin-bottom: 10px; }
+    .home-booking.hb-row.has-acts { padding-bottom: 4px; }
+    .hb-lab { font-size: 11px; font-weight: 700; color: var(--green); margin-bottom: 2px; }
+    .hb-main { font-weight: 700; font-size: 16px; color: var(--text); white-space: nowrap; }
+    .hb-sub { color: var(--text-light); font-size: 13px; margin-top: 3px; }
+    .hb-acts { display: flex; justify-content: space-between; gap: 4px; margin-top: 6px; border-top: 1px solid var(--border-soft); }
+    .hb-link { background: none; border: none; font-family: inherit; font-size: 13px; font-weight: 600; color: var(--gray); padding: 10px 2px; min-height: 40px; white-space: nowrap; cursor: pointer; }
+    .hb-link.red { color: var(--red); margin-left: auto; }
+    /* 名前えらび：これからの振替・未定のお休みの件数（2026-12-06） */
+    .sib-count { margin-left: 8px; font-weight: 700; color: var(--text-light); white-space: nowrap; }
+    .sib-count.pend { color: var(--orange); }
+    /* 「日時を変える」の確認画面（2026-12-06 見本の2） */
+    .chg-band { background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; border-radius: 10px; padding: 9px 12px; font-size: 14px; font-weight: 800; text-align: center; margin-bottom: 12px; }
+    .cf-old { text-align: right; }
+    .gone { color: var(--gray-light); text-decoration: line-through; font-weight: 600; }
+    .gone-tag { display: inline-block; font-size: 11px; font-weight: 700; color: var(--red); background: var(--red-bg); border-radius: 6px; padding: 2px 7px; margin-top: 3px; }
+    .cf-arrow { text-align: center; color: #c2410c; font-size: 18px; font-weight: 800; line-height: 1; padding: 2px 0; }
+    .confirm-value.cf-new-chg { color: #c2410c; }
+    .confirm-box.chg { padding: 6px 12px; }
+    .confirm-box.chg .confirm-row { gap: 10px; padding: 11px 0; }
+    .confirm-box.chg .confirm-label { flex: none; }
+    .confirm-box.chg .confirm-value { font-size: 14px; white-space: nowrap; text-align: right; }
+    .confirm-value.cf-plain { font-weight: 500; }
+    /* 完了の画面：ボタンの並び（2026-12-06 見本の4） */
+    .btn-gap { margin-top: 10px; }
+    .done-hint { margin: 12px 0 0; font-size: 13px; line-height: 1.6; }
     /* カレンダー：あとで選ぶ／期限外の日 */
     .btn-later { background: white; color: var(--navy); border: 1.5px solid var(--navy); }
     .btn-later:active { background: var(--border-soft); }
@@ -546,6 +576,12 @@
     .modal-btn-cancel { background: var(--border-soft); color: var(--text); }
     .modal-btn-ok { background: var(--blue); color: #fff; }
     .modal-btn-danger { background: var(--red); color: #fff; }
+    /* 「この内容で変更する」の前の確認：ボタン3つを縦に（2026-12-06 見本の3） */
+    .modal-message b { color: var(--red); word-break: keep-all; }
+    .modal-actions.col { flex-direction: column; gap: 0; }
+    .modal-actions.col button { flex: none; border-radius: 12px; padding: 14px 6px; font-size: 15px; font-weight: 700; }
+    .modal-actions.col .btn-later { border: 1.5px solid var(--navy); font-size: 14px; padding: 13px 6px; margin-top: 10px; }
+    .modal-actions.col .btn-back { padding: 11px; font-size: 14px; font-weight: 500; margin-top: 4px; }
     /* はじめての登録（2026-11-08） */
     body.sr-mode .steps { display: none; }
     .sr-card { padding-top: 24px; }
@@ -654,10 +690,9 @@
   <div class="screen" id="screenHome">
     <div class="card">
       <h2 id="homeGreeting"></h2>
-      <p class="subtitle" id="homeSubtitle">現在の振替予約です。新しく予約することもできます。</p>
+      <button class="btn btn-primary" id="homeNewBtn" onclick="goToNewBooking()">＋ 新しく振替を予約する</button>
       <button class="btn btn-secondary mc-open" onclick="showMyCalendar()">📅 今月・来月のお稽古日を見る</button>
       <div id="homeBookings"></div>
-      <button class="btn btn-primary" id="homeNewBtn" onclick="goToNewBooking()">新しく振替を予約する</button>
       <button class="btn btn-back" id="homeBackToSiblingBtn" style="display:none;" onclick="backToSibling()">&#8249; 別のお名前を選ぶ</button>
       <button class="btn btn-back sr-sib" onclick="showRegister('sibling')">＋ ご家族も登録する</button>
     </div>
@@ -713,19 +748,25 @@
   <!-- STEP 3: 確認 -->
   <div class="screen" id="screen3">
     <div class="card">
+      <div class="chg-band" id="cfBand" style="display:none;">予約の日時を変えます</div>
       <h2>内容をご確認ください</h2>
-      <p class="subtitle">以下の内容でよろしいですか？</p>
-      <div class="confirm-box">
+      <p class="subtitle" id="cfSub">以下の内容でよろしいですか？</p>
+      <div class="confirm-box" id="cfBox">
         <div class="confirm-row">
           <span class="confirm-label">お名前</span>
           <span class="confirm-value" id="cfName"></span>
         </div>
-        <div class="confirm-row">
-          <span class="confirm-label">お休みする日</span>
+        <div class="confirm-row" id="cfOldRow" style="display:none;">
+          <span class="confirm-label">いまの予約</span>
+          <span class="confirm-value cf-old"><span class="gone" id="cfOld"></span><br><span class="gone-tag">取り消されます</span></span>
+        </div>
+        <div class="cf-arrow" id="cfArrow" style="display:none;">↓</div>
+        <div class="confirm-row" id="cfAbsentRow">
+          <span class="confirm-label" id="cfAbsentLabel">お休みする日</span>
           <span class="confirm-value" id="cfAbsent"></span>
         </div>
-        <div class="confirm-row">
-          <span class="confirm-label">振替先</span>
+        <div class="confirm-row" id="cfNewRow">
+          <span class="confirm-label" id="cfNewLabel">振替先</span>
           <span class="confirm-value" id="cfNew"></span>
         </div>
       </div>
@@ -744,9 +785,17 @@
       </div>
       <div class="success-msg">振替予約が完了しました</div>
       <div class="success-detail" id="successDetail"></div>
-      <p class="close-hint">ありがとうございます。この画面は閉じて大丈夫です。</p>
-      <p class="close-hint" id="receiptHint" style="margin-top:-6px;">トークに予約の控えが残ります。見当たらなくても、予約は有効です。</p>
-      <button class="btn btn-secondary" onclick="resetAll()">もう一件予約する</button>
+      <div id="doneActs">
+        <button class="btn btn-primary" id="doneMoreBtn" onclick="doneMore()">＋ 他の日も振替予約する</button>
+        <button class="btn btn-later btn-gap" id="doneSibBtn" onclick="doneSibling()">ごきょうだいの予約をする</button>
+        <button class="btn btn-back" id="doneListBtn" onclick="doneList()">予約の一覧を見る</button>
+        <p class="close-hint done-hint"><span id="doneReceiptLine">トークに予約の控えが残ります。<br></span>終わるときは、このまま閉じて大丈夫です。</p>
+      </div>
+      <!-- 昔のフリーの画面だけ（今の動きのまま・2026-12-06） -->
+      <div id="freeDoneHints" style="display:none;">
+        <p class="close-hint">ありがとうございます。この画面は閉じて大丈夫です。</p>
+        <p class="close-hint" id="receiptHint" style="margin-top:-6px;">トークに予約の控えが残ります。見当たらなくても、予約は有効です。</p>
+      </div>
     </div>
   </div>
 
@@ -1133,6 +1182,7 @@
       document.getElementById('modalMessage').textContent = message;
       var actions = document.getElementById('modalActions');
       actions.innerHTML = '';
+      actions.className = 'modal-actions';
       var ok = document.createElement('button');
       ok.className = 'modal-btn-ok';
       ok.textContent = 'OK';
@@ -1148,6 +1198,7 @@
       document.getElementById('modalMessage').textContent = message;
       var actions = document.getElementById('modalActions');
       actions.innerHTML = '';
+      actions.className = 'modal-actions';
       var cancel = document.createElement('button');
       cancel.className = 'modal-btn-cancel';
       cancel.textContent = opts.cancelText || 'やめる';
@@ -1158,6 +1209,39 @@
       ok.onclick = function() { closeModal(); resolve(true); };
       actions.appendChild(cancel);
       actions.appendChild(ok);
+      document.getElementById('modalOverlay').classList.add('active');
+    });
+  }
+  // 「この内容で変更する」を押したときの確認（2026-12-06 見本の3）。答え：'change'＝変更する／'new'＝今の予約は残して新しく予約する／''＝やめる
+  // 1回押したら、ほかのボタンは効かない（2回押しても答えは1つ）
+  function uiChangeAsk(oldDate, oldTime, newDate) {
+    return new Promise(function(resolve) {
+      var done = false;
+      var pick = function(v) { return function() { if (done) return; done = true; closeModal(); resolve(v); }; };
+      document.getElementById('modalTitle').textContent = '優光書道教室';
+      var msg = document.getElementById('modalMessage');
+      msg.textContent = '';
+      var b = document.createElement('b');
+      b.textContent = changeAskText(oldDate, oldTime, state.student && state.student.regularTime);
+      msg.appendChild(b);
+      msg.appendChild(document.createElement('br'));
+      msg.appendChild(document.createTextNode('よろしいですか？'));
+      var actions = document.getElementById('modalActions');
+      actions.innerHTML = '';
+      actions.className = 'modal-actions col';
+      var p = String(oldDate).split('/');
+      var bt = [
+        ['btn btn-primary', formatDateLabel(newDate) + 'に変更する', 'change'],
+        ['btn btn-later', parseInt(p[1], 10) + '/' + parseInt(p[2], 10) + ' は残して、新しく予約する', 'new'],
+        ['btn btn-back', 'やめる', '']
+      ];
+      bt.forEach(function(x) {
+        var el = document.createElement('button');
+        el.className = x[0];
+        el.textContent = x[1];
+        el.onclick = pick(x[2]);
+        actions.appendChild(el);
+      });
       document.getElementById('modalOverlay').classList.add('active');
     });
   }
@@ -1798,7 +1882,7 @@
     // --- 休会：いま休会中なら予約とお休みの登録を止める。これから休会なら、その月の日は選べないことを知らせる ---
     var lv = student.leave;
     document.getElementById('homeNewBtn').style.display = leaveNow(student) ? 'none' : '';
-    document.getElementById('homeSubtitle').textContent = leaveNow(student) ? '現在の振替予約です。' : '現在の振替予約です。新しく予約することもできます。';
+    state.changeMode = null;   // ホームに来たら「日時を変える」の途中は終わり（確認画面に前の形を残さない）
     if (lv) {
       var note = document.createElement('div');
       note.className = 'home-leave';
@@ -1857,10 +1941,10 @@
       });
     }
 
-    if (confirmed.length > 0 && pending.length > 0) {
+    if (confirmed.length > 0) {   // 振替待ちの有無に関係なく、いつも出す（2026-12-06）
       var ct = document.createElement('div');
       ct.className = 'home-section-title';
-      ct.textContent = '振替予約';
+      ct.textContent = 'いまの振替予約（' + confirmed.length + '件）';
       container.appendChild(ct);
     }
     if (pending.length === 0 && confirmed.length === 0) {
@@ -1869,32 +1953,39 @@
       empty.textContent = '現在、振替予約はありません。';
       container.appendChild(empty);
     } else {
+      // 確定した振替の行（2026-12-06 見本の1）：振替で来る日を大きく。ボタンは行の下に文字だけで
       confirmed.forEach(function(b) {
         var row = document.createElement('div');
-        row.className = 'home-booking';
-        var info = document.createElement('div');
-        info.className = 'home-booking-info';
-        info.innerHTML = '<div class="home-booking-absent">' + formatDateLabel(b.absentDate) + (b.closure ? ' の休講' : ' のお休み') + '</div>' +
-          '<div class="home-booking-new">振替先：' + formatDateLabel(b.newDate) + '　' + myTime(b.newTime) + '</div>';
+        row.className = 'home-booking hb-row';
+        var lab = document.createElement('div');
+        lab.className = 'hb-lab';
+        lab.textContent = '振替で来る日';
+        var main = document.createElement('div');
+        main.className = 'hb-main';
+        main.textContent = formatDateLabel(b.newDate) + myTime(b.newTime);
+        var sub = document.createElement('div');
+        sub.className = 'hb-sub';
+        sub.textContent = formatDateLabel(b.absentDate) + (b.closure ? 'の休講の振替' : 'のお休みの振替');
+        row.appendChild(lab); row.appendChild(main); row.appendChild(sub);
         var btn = document.createElement('button');
-        btn.className = 'home-cancel-btn';
+        btn.className = 'hb-link red';
         btn.textContent = 'キャンセル';
         btn.onclick = (function(ad) { return function() { cancelBooking(ad); }; })(b.absentDate);
-        row.appendChild(info);
         if (canCancelMakeup(b.newDate, b.newTime)) row.appendChild(btn);   // 振替先のお稽古が始まったあとは出さない（サーバーも断る）
-        // 「日時を変える」（2026-11-26・案 2-4）：キャンセルが出る振替（種別 makeup）だけ。「キャンセル」と同じ並びの左
-        if (btn.parentNode === row && b.bookingType === 'makeup' && !leaveNow(student)) {
+        if (btn.parentNode === row) {
+          // 細い線の下に、左「この予約の日時を変える」（キャンセルが出る振替・種別 makeup・休会中でない）／右「キャンセル」。2つとも出ない行は線ごと出さない
           var acts = document.createElement('div');
-          acts.className = 'home-pending-actions';
-          var chg = document.createElement('button');
-          chg.className = 'home-cancel-btn btn-later';
-          chg.textContent = '日時を変える';
-          chg.onclick = (function(bk) { return function() { changeMakeupFor(bk.absentDate, bk.newDate, bk.newTime); }; })(b);
-          row.style.flexWrap = 'wrap';
-          info.style.flex = '1 1 100%';
-          acts.appendChild(chg);
+          acts.className = 'hb-acts';
+          if (b.bookingType === 'makeup' && !leaveNow(student)) {
+            var chg = document.createElement('button');
+            chg.className = 'hb-link';
+            chg.textContent = 'この予約の日時を変える';
+            chg.onclick = (function(bk) { return function() { changeMakeupFor(bk.absentDate, bk.newDate, bk.newTime); }; })(b);
+            acts.appendChild(chg);
+          }
           acts.appendChild(btn);
           row.appendChild(acts);
+          row.classList.add('has-acts');
         }
         container.appendChild(row);
       });
@@ -1945,6 +2036,23 @@
     return g;
   }
 
+  // 名前えらびの件数（2026-12-06）。数え方は homeGroups と同じ。pending は期限が切れていないものだけ
+  function siblingCounts(bookings, today, leftOf) {
+    var own = (bookings || []).filter(function(b) { return b.bookingType !== 'free'; });
+    var g = homeGroups(own, today, leftOf);
+    return { upcoming: g.upcoming.length, pending: g.pending.filter(function(b) { return leftOf(b) >= 0; }).length };
+  }
+  // 「この内容で変更する」の前の確認の1行目（2026-12-06）：'12月10日（木）17:00-18:00 の予約は取り消されます。'（時刻はその人の長さ）
+  function changeAskText(oldDate, oldTime, regularTime) {
+    return deadlineLabel(oldDate) + ownTimeLabel(oldTime, regularTime) + ' の予約は取り消されます。';
+  }
+  // 確定した振替のキャンセルの確認（2026-12-06）
+  function cancelAskText(booking, regularTime) {
+    var b = booking || {};
+    return formatDateLabel(b.newDate) + ownTimeLabel(b.newTime, regularTime) + ' の振替予約をキャンセルします。よろしいですか？\n' +
+      '（' + formatDateLabel(b.absentDate) + (b.closure ? 'の休講' : 'のお休み') + 'は、振替先を選び直せます）';
+  }
+
   function goToNewBooking() {
     if (state.stale) { whenFresh(function() { goToNewBooking(); }); return; }
     if (!state.student) { showFatal(failText('STUDENT_NOT_FOUND')); return; }
@@ -1981,6 +2089,8 @@
     if (!state.student) return;
     state.changeMode = { absentDate: absentDate, oldDate: oldDate, oldTime: oldTime };
     pickMakeupFor(absentDate);
+    // 上の案内：どの予約を動かすのかを書く（2026-12-06）
+    document.getElementById('calHint').textContent = formatDateLabel(oldDate) + myTime(oldTime) + ' の予約を、別の日時に変えます。緑の日から選んでください';
   }
   function backToHome() {
     state.pendingMode = false;
@@ -2006,8 +2116,13 @@
   function cancelBooking(absentDate, isPending) {
     if (state.stale) { whenFresh(function() { cancelBooking(absentDate, isPending); }); return; }
     if (!state.student) return;
+    // 確定した振替のキャンセル：振替先の日時は、その生徒の予約の一覧からお休みの日で探す（2026-12-06）。見つからないときは今の文
+    var bk = isPending ? null : ((findStudent(state.student.sid) || {}).bookings || []).filter(function(b) {
+      return b.bookingType !== 'free' && b.absentDate === absentDate && !b.pending && b.newDate && b.newTime;
+    })[0];
     var msg = isPending
       ? formatDateLabel(absentDate) + ' のお休みの登録を取り消します。よろしいですか？\n（お休みしない場合や、登録を間違えた場合に）'
+      : bk ? cancelAskText(bk, state.student.regularTime)
       : absentDate + ' のお休みの振替予約をキャンセルします。よろしいですか？';
     uiConfirm(msg, { okText: isPending ? '取り消す' : 'キャンセルする', cancelText: 'やめる', danger: true }).then(function(yes) {
       if (!yes) return;
@@ -2048,14 +2163,24 @@
   function renderSiblingList(students) {
     var container = document.getElementById('siblingList');
     container.innerHTML = '';
+    var today = formatDate(new Date());
     students.forEach(function(s) {
       var btn = document.createElement('button');
       btn.className = 'sibling-btn';
       var info = (s.classType === 'free')
         ? 'フリー型（月3回）'
         : ((s.regularDay ? s.regularDay + '曜 ' : '') + (s.regularTime || ''));
-      btn.innerHTML = '<div>' + s.name +
-        '<div class="sibling-info">' + info + '</div></div>';
+      // 名前の下の行の右に、これからの振替と振替先が未定のお休みの件数（2026-12-06）
+      var cnt = siblingCounts(s.bookings, today, function(b) { return daysLeft(b.deadline || monthEndAfter(b.absentDate, b.closure ? 2 : 1)); });
+      var box = document.createElement('div');
+      box.appendChild(document.createTextNode(s.name || ''));
+      var line = document.createElement('div');
+      line.className = 'sibling-info';
+      line.textContent = info;
+      if (cnt.upcoming > 0) { var c1 = document.createElement('span'); c1.className = 'sib-count'; c1.textContent = '振替 ' + cnt.upcoming + '件'; line.appendChild(c1); }
+      if (cnt.pending > 0) { var c2 = document.createElement('span'); c2.className = 'sib-count pend'; c2.textContent = '未定 ' + cnt.pending + '件'; line.appendChild(c2); }
+      box.appendChild(line);
+      btn.appendChild(box);
       btn.onclick = (function(sid) { return function() {
         if (state.stale) { whenFresh(function() { selectStudentBySid(sid); }); return; }
         selectStudentBySid(sid);
@@ -2358,8 +2483,9 @@
       // textContent の '\n' は表示されないため pre-line で改行を効かせる
       document.getElementById('successDetail').style.whiteSpace = 'pre-line';
       document.getElementById('successDetail').textContent = msg;
-      var retryBtn = document.querySelector('#screen4 .btn-secondary');
-      if (retryBtn) retryBtn.style.display = 'none';
+      // 昔のフリーの画面は今の動きのまま（新しいボタンは出さない・前の案内の2行）
+      document.getElementById('doneActs').style.display = 'none';
+      document.getElementById('freeDoneHints').style.display = '';
       showScreenById('screen4');
     }).catch(function(err) {
       btn.disabled = false; btn.textContent = prev;
@@ -2804,15 +2930,24 @@
 
   function proceedFromCalendar() {
     if (!state.absentDate || !state.newDate || !state.newTime) return;
+    var chg = state.changeMode;
     document.getElementById('cfName').textContent = state.student.name;
-    document.getElementById('cfAbsent').textContent = state.absentDateDisplay;
     document.getElementById('cfNew').textContent = state.newDateDisplay;
-    if (state.changeMode) {   // 日時を変えるとき、前の振替先を小さく1行
-      var was = document.createElement('span');
-      was.className = 'slot-remaining';
-      was.textContent = '前：' + formatDateLabel(state.changeMode.oldDate) + ' ' + myTime(state.changeMode.oldTime);
-      document.getElementById('cfNew').appendChild(was);
-    }
+    // 日時を変えるとき（2026-12-06 見本の2）：上にだいだいの帯・いまの予約に取り消し線と札・↓・新しい振替先・お休みした日（日付だけ）。
+    // 新しい予約は今のまま（帯なし・3行）。毎回ここで両方の形を決めなおすので、行き来しても前の形は残らない
+    var box = document.getElementById('cfBox'), absRow = document.getElementById('cfAbsentRow'), newRow = document.getElementById('cfNewRow');
+    document.getElementById('cfBand').style.display = chg ? '' : 'none';
+    document.getElementById('cfSub').style.display = chg ? 'none' : '';
+    document.getElementById('cfOldRow').style.display = chg ? '' : 'none';
+    document.getElementById('cfArrow').style.display = chg ? '' : 'none';
+    document.getElementById('cfOld').textContent = chg ? formatDateLabel(chg.oldDate) + myTime(chg.oldTime) : '';
+    document.getElementById('cfAbsentLabel').textContent = chg ? 'お休みした日' : 'お休みする日';
+    document.getElementById('cfNewLabel').textContent = chg ? '新しい振替先' : '振替先';
+    document.getElementById('cfAbsent').textContent = chg ? formatDateLabel(state.absentDate) : state.absentDateDisplay;
+    document.getElementById('cfAbsent').classList.toggle('cf-plain', !!chg);
+    document.getElementById('cfNew').classList.toggle('cf-new-chg', !!chg);
+    box.classList.toggle('chg', !!chg);
+    if (chg) box.appendChild(absRow); else box.insertBefore(absRow, newRow);
     var sb = document.getElementById('submitBtn');
     if (!sb.disabled) sb.textContent = submitLabel();
     showScreen(3);
@@ -2860,8 +2995,7 @@
           '<span class="warn">' + DEADLINE_WARN + '</span></div>';
         var sm = document.querySelector('#screen4 .success-msg');
         if (sm) sm.textContent = 'お休みを登録しました';
-        var rb = document.querySelector('#screen4 .btn-secondary');
-        if (rb) { rb.style.display = ''; rb.textContent = 'ホームに戻る'; }
+        doneActsFor(false);   // お休みだけの登録は控えが無い
         document.getElementById('successDetail').style.whiteSpace = '';
         showScreen(4);
       }).catch(function(err) {
@@ -2874,13 +3008,32 @@
   // ============================================================
   // STEP 3: 確定（実API）
   // ============================================================
-  function doSubmit() {
+  function doSubmit(asked) {
     if (!state.student || !state.absentDate || !state.newDate || !state.newTime) {
       uiAlert('入力に不備があります。最初からやり直してください。');
       return;
     }
     var btn = document.getElementById('submitBtn');
     if (btn.disabled) return;
+    // 日時を変えるときは、送る前にもう一度たずねる（2026-12-06 見本の3）。新しい予約は今まで通り確認なしで送る
+    if (state.changeMode && asked !== true) {
+      if (state.changeAsking || Date.now() - (state.changeAskedAt || 0) < 600) return;   // 2回押し・閉じた直後のもう1回は数えない
+      state.changeAsking = true;
+      var c0 = state.changeMode;
+      uiChangeAsk(c0.oldDate, c0.oldTime, state.newDate).then(function(ans) {
+        state.changeAsking = false;
+        state.changeAskedAt = Date.now();
+        if (ans === 'change') { doSubmit(true); return; }
+        if (ans === 'new') {
+          // 何も送らない。今の予約はそのままで、新しい予約のカレンダー（お休みする日を選ぶ所）へ
+          state.changeMode = null;
+          state.pendingMode = false;
+          btn.textContent = submitLabel();
+          startBookingFlow(state.student);
+        }
+      });
+      return;
+    }
     btn.disabled = true;
     btn.textContent = '処理中...';
     var chg = state.changeMode;   // 日時を変える（2026-11-26・案 2-4）
@@ -2947,8 +3100,7 @@
       // 完了画面を振替用の表示に戻す（フリー流用で書き換わっている場合の保険）
       var sm = document.querySelector('#screen4 .success-msg');
       if (sm) sm.textContent = chg ? '振替先を変更しました' : '振替予約が完了しました';
-      var rb = document.querySelector('#screen4 .btn-secondary');
-      if (rb) { rb.style.display = ''; rb.textContent = 'もう一件予約する'; }
+      doneActsFor(true);
       document.getElementById('successDetail').style.whiteSpace = '';
       showScreen(4);
       btn.disabled = false;
@@ -2978,6 +3130,53 @@
       // 最新の空き枠・予約状況を取り直して再開
       selectStudentBySid(state.student.sid);
     }
+  }
+
+  // ============================================================
+  // 完了の画面のボタン（2026-12-06 見本の4）：振替の確定・日時の変更・お休みだけの登録で同じ並び
+  // ============================================================
+  function doneActsFor(hasReceipt) {
+    document.getElementById('doneActs').style.display = '';
+    document.getElementById('freeDoneHints').style.display = 'none';
+    document.getElementById('doneSibBtn').style.display = (state.students && state.students.length > 1) ? '' : 'none';
+    document.getElementById('doneReceiptLine').style.display = hasReceipt ? '' : 'none';
+  }
+  function doneClear() {
+    state.absentDate = state.absentDateDisplay = '';
+    state.newDate = state.newTime = state.newDateDisplay = '';
+    state.calStep = 'absent';
+    state.changeMode = null;
+    state.pendingMode = false;
+    hideError('calError');
+    document.getElementById('submitBtn').disabled = false;
+    document.getElementById('submitBtn').textContent = submitLabel();
+  }
+  // ＋ 他の日も振替予約する：同じお子さまのまま、空き枠を取り直して、お休みする日を選ぶ所へ（名前えらびには戻らない）
+  function doneMore() {
+    if (state.stale) { whenFresh(doneMore); return; }
+    if (!state.student) return;
+    doneClear();
+    selectStudentBySid(state.student.sid, function() { startBookingFlow(state.student); });
+  }
+  // ごきょうだいの予約をする：名前えらびへ
+  function doneSibling() {
+    if (state.stale) { whenFresh(doneSibling); return; }
+    doneClear();
+    state.mode = 'siblings';
+    backToSibling();
+  }
+  // 予約の一覧を見る：その子のホームへ（最新を読み直す）
+  function doneList() {
+    if (state.stale) { whenFresh(doneList); return; }
+    if (!state.student) return;
+    doneClear();
+    var sid = state.student.sid;
+    var home = function() { showHome(state.student); };
+    showLoading('予約を確認しています…');
+    callApi('myBookings').then(function(r2) {
+      if (r2 && r2.ok && r2.data && r2.data.linked) { state.students = r2.data.students || []; selectStudentBySid(sid, home); }
+      else selectStudentBySid(sid, home);
+    }).catch(function() { selectStudentBySid(sid, home); });
   }
 
   // ============================================================
