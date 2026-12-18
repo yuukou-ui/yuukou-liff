@@ -169,6 +169,18 @@
     }
     .sibling-btn:hover::after { color: var(--blue); }
     .sibling-info { font-size: 12px; color: var(--gray-light); margin-top: 2px; font-weight: 400; }
+    /* 週2回の方（2026-12-18）：曜日を大きく出すボタンと、ホームの札 */
+    .keiko-btn { padding: 14px 18px; }
+    .keiko-btn .day { display: flex; align-items: center; gap: 12px; }
+    .keiko-btn .maru { flex: none; width: 46px; height: 46px; border-radius: 50%; background: #eff6ff; color: var(--blue); font-size: 22px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+    .keiko-btn .ttl { font-size: 17px; font-weight: 700; color: var(--navy); }
+    .keiko-btn .time { font-size: 13px; color: var(--text-light); font-weight: 400; margin-top: 2px; }
+    /* きょうだいがいる家の週2回の子（2026-12-18 夜・案1）：名前はほかの子と同じ大きさ、下に「◯曜のお稽古　時間」 */
+    .keiko-btn .nm { font-size: 16px; font-weight: 600; color: var(--text); }
+    .keiko-btn .sub { font-size: 13px; color: var(--text-light); font-weight: 400; margin-top: 2px; }
+    .fuda { display: inline-flex; align-items: center; gap: 8px; background: #eff6ff; color: var(--blue); font-weight: 700; font-size: 14px; border-radius: 999px; padding: 6px 14px 6px 6px; margin-bottom: 14px; }
+    .fuda i { font-style: normal; width: 26px; height: 26px; border-radius: 50%; background: var(--blue); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+    .fuda small { font-weight: 400; color: var(--text-light); font-size: 12px; }
 
     /* スロット選択 */
     .slot-remaining {
@@ -710,7 +722,7 @@
   <!-- 兄弟選択画面 -->
   <div class="screen" id="screenSibling">
     <div class="card">
-      <h2>誰の振替予約ですか？</h2>
+      <h2 id="siblingTitle">誰の振替予約ですか？</h2>
       <div id="famEntry" style="display:none;">
         <button class="btn btn-primary" id="famEntryBtn" onclick="famStart()">ごきょうだいまとめて予約する</button>
         <div class="fam-or">1人ずつ予約するとき</div>
@@ -725,10 +737,11 @@
   <div class="screen" id="screenHome">
     <div class="card">
       <h2 id="homeGreeting"></h2>
+      <div class="fuda" id="homeFuda" style="display:none;"></div>
       <button class="btn btn-primary" id="homeNewBtn" onclick="goToNewBooking()">＋ 新しく振替を予約する</button>
       <button class="btn btn-secondary mc-open" onclick="showMyCalendar()">📅 今月・来月のお稽古日を見る</button>
       <div id="homeBookings"></div>
-      <button class="btn btn-back" id="homeBackToSiblingBtn" style="display:none;" onclick="backToSibling()">&#8249; 別のお名前を選ぶ</button>
+      <button class="btn btn-back" id="homeBackToSiblingBtn" style="display:none;" onclick="homeBack()">&#8249; 別のお名前を選ぶ</button>
       <button class="btn btn-back sr-sib" onclick="showRegister('sibling')">＋ ご家族も登録する</button>
     </div>
   </div>
@@ -1501,6 +1514,19 @@
       var nowEl = document.querySelector('.screen.active');
       if (nowEl && nowEl.id === cur) window.scrollTo(0, y);
     };
+    // 週2回の方（2026-12-18）：1人で覚えていたホーム（またはカレンダー）を見ているあいだに、もう片方の曜日の行がつながって2行になった
+    // → 名前えらびへ移さず、今見ている曜日のまま（sid は並びで変わるので、名前で探し直す）。空き枠は取り直す
+    var stay = (list.length > 1 && !act && onePerson(list) && state.student && (cur === 'screenHome' || cur === 'screenMyCal'))
+      ? list.filter(function(s) { return s.name === state.student.name; })[0] : null;
+    if (stay) {
+      state.mode = 'siblings';
+      state.firstSlots = null;
+      selectStudentBySid(stay.sid, function() {
+        if (cur === 'screenMyCal') showMyCalendar(); else showHome(state.student);
+        keep();
+      });
+      return;
+    }
     if (list.length > 1) {
       state.mode = 'siblings';
       renderSiblingList(list);
@@ -1682,6 +1708,7 @@
     document.getElementById('mcNewBtn').textContent = free ? (hasUpcoming ? '予約を変更する' : '予約する') : '振替を予約する';
     document.getElementById('mcNewBtn').style.display = leaveNow(st) ? 'none' : '';
     document.getElementById('mcSibBtn').style.display = (state.students && state.students.length > 1) ? 'block' : 'none';
+    document.getElementById('mcSibBtn').textContent = '\u2039 ' + (onePerson(state.students) ? 'ほかの曜日のお稽古を選ぶ' : '別のお名前を選ぶ');   // 週2回の方（2026-12-18）
     var body = document.getElementById('mcBody');
     body.innerHTML = '';
     if (st.leave) {
@@ -1924,6 +1951,7 @@
       student.name + 'さん、' + greetingNow();
     document.getElementById('backToSiblingBtn').style.display =
       (state.students && state.students.length > 1) ? 'block' : 'none';
+    document.getElementById('backToSiblingBtn').textContent = '\u2039 ' + (onePerson(state.students) ? 'ほかの曜日のお稽古を選ぶ' : 'お名前の選択に戻る');   // 週2回の方（2026-12-18 夜）
     document.getElementById('calHint').className = 'cal-hint';
     document.getElementById('calHint').textContent = '青枠の日（あなたのクラス：' + student.regularTime + '）をタップして、お休みする日を選んでください';
     document.getElementById('calTimeSlots').innerHTML = '';
@@ -1938,7 +1966,8 @@
   function showHome(student) {
     var raw = findStudent(student.sid) || {};
     var bookings = (raw.bookings || []).filter(function(b) { return b.bookingType !== 'free'; });
-    document.getElementById('homeGreeting').textContent = student.name + 'さん、' + greetingNow();
+    document.getElementById('homeGreeting').textContent = (isKeiko(student) ? splitBase(student.name) : student.name) + 'さん、' + greetingNow();
+    keikoFuda(student);   // 週2回の方：あいさつの下に、どの曜日のお稽古かの札（2026-12-18）
     var container = document.getElementById('homeBookings');
     container.innerHTML = '';
     // 過ぎた振替・期限が切れて30日たったお休みは「これまでの振替」へ（2026-11-18。ホームに積み上がらないように）
@@ -2078,6 +2107,7 @@
     }
     document.getElementById('homeBackToSiblingBtn').style.display =
       (state.students && state.students.length > 1) ? 'block' : 'none';
+    document.getElementById('homeBackToSiblingBtn').textContent = homeBackLabel(state.students, student);   // 週2回の方（2026-12-18）
     for (var i = 1; i <= 3; i++) { document.getElementById('step' + i).className = 'step-item'; }
     showScreenById('screenHome');
   }
@@ -2207,9 +2237,16 @@
         var fallback = function() {
           var raw = findStudent(sid);
           if (raw && raw.bookings) {
-            raw.bookings = raw.bookings.filter(function(b) {
-              return !(b.bookingType !== 'free' && b.absentDate === absentDate);
-            });
+            if (isPending) {
+              raw.bookings = raw.bookings.filter(function(b) {
+                return !(b.bookingType !== 'free' && b.absentDate === absentDate);
+              });
+            } else {
+              // 確定した振替のキャンセルは、サーバーでは振替待ちに戻る（お休みは残る）。週2回の方のもう片方の行からも、その日のお休みが見えるように（2026-12-18）
+              raw.bookings.forEach(function(b) {
+                if (b.bookingType !== 'free' && b.absentDate === absentDate) { b.newDate = ''; b.newTime = ''; b.pending = true; }
+              });
+            }
           }
           selectStudentBySid(sid);
         };
@@ -2227,10 +2264,92 @@
   // ============================================================
   // 兄弟選択
   // ============================================================
+  // ============================================================
+  // 週2回の方（2026-12-18 設計_週2回の使い分け）：名簿で名前の終わりが「（曜）」の行は、同じ人の曜日ちがいの行
+  // ============================================================
+  // 名前の終わりが（曜）/(曜) なら、そこを外したもとの名前（前後の空白だけ取る）。ちがえば ''
+  function splitBase(name) {
+    var m = String(name || '').trim().match(/^(.*?)[\s\u3000]*[（(][\s\u3000]*[日月火水木金土][\s\u3000]*[）)]$/);
+    return m ? m[1].trim() : '';
+  }
+  // 同じ人かを比べる鍵（NFKC・空白取り）
+  function personKey(s) {
+    var t = splitBase(s && s.name) || String((s && s.name) || '');
+    try { t = t.normalize('NFKC'); } catch (e) {}
+    return t.replace(/[\s\u3000]/g, '');
+  }
+  // 週2回の方の行として見せるか（曜日か時間が空の行は今まで通りの見た目）
+  function isKeiko(s) {
+    return !!s && !!splitBase(s.name) && !!s.regularDay && !!s.regularTime;
+  }
+  // 2行以上で、全員が週2回の行・同じ人だけ
+  function onePerson(students) {
+    var list = students || [];
+    if (list.length < 2) return false;
+    for (var i = 0; i < list.length; i++) {
+      if (!isKeiko(list[i]) || personKey(list[i]) !== personKey(list[0])) return false;
+    }
+    return true;
+  }
+  // '17:00-18:00' → '17:00〜18:00'
+  function keikoTime(t) { return String(t || '').replace('-', '\u301c'); }
+  // ホームの戻るボタンの行き先：onePerson で2行ちょうどなら、もう片方の生徒。ほかは null（名前えらびへ）
+  function homeOther(students, student) {
+    if (!student || !onePerson(students) || students.length !== 2) return null;
+    return students[0].sid === student.sid ? students[1] : students[0];
+  }
+  function homeBackLabel(students, student) {
+    var other = homeOther(students, student);
+    if (other) return '\u2039 ' + other.regularDay + '曜のお稽古にする';
+    if (onePerson(students)) return '\u2039 ほかの曜日のお稽古を選ぶ';
+    return '\u2039 別のお名前を選ぶ';
+  }
+  // ホームの戻るボタン：もう片方の曜日へは名前えらびを通らずに行く
+  function homeBack() {
+    var other = homeOther(state.students, state.student);
+    if (!other) { backToSibling(); return; }   // 名前えらびへ（今まで通り）
+    if (state.stale) { whenFresh(homeBack); return; }
+    state.mode = 'siblings';
+    selectStudentBySid(other.sid, function() { showHome(state.student); });
+  }
+  // ホームの札：丸（曜日）＋「◯曜のお稽古」＋時間。週2回の行でなければ隠す
+  function keikoFuda(student) {
+    var el = document.getElementById('homeFuda');
+    if (!el) return;
+    el.textContent = '';
+    if (!isKeiko(student)) { el.style.display = 'none'; return; }
+    var i = document.createElement('i'); i.textContent = student.regularDay;
+    var sm = document.createElement('small'); sm.textContent = keikoTime(student.regularTime);
+    el.appendChild(i);
+    el.appendChild(document.createTextNode(student.regularDay + '曜のお稽古 '));
+    el.appendChild(sm);
+    el.style.display = '';
+  }
+  // まとめて予約の入口に数える人の数：週2回の行は同じ人を1人と数える（ほかの行は1行1人のまま）
+  function famPeople(students) {
+    var seen = {}, n = 0;
+    famEligible(students).forEach(function(s) {
+      var k = splitBase(s.name) ? 'p:' + personKey(s) : 's:' + s.sid;
+      if (!seen[k]) { seen[k] = true; n++; }
+    });
+    return n;
+  }
+
   function renderSiblingList(students) {
     var container = document.getElementById('siblingList');
     container.innerHTML = '';
     var today = formatDate(new Date());
+    var one = onePerson(students);
+    // 見出しは出すたびに付け直す（同じ端末で別の LINE・あとから行が増えたとき）
+    var title = document.getElementById('siblingTitle');
+    title.textContent = '';
+    if (one) {
+      title.appendChild(document.createTextNode(splitBase(students[0].name) + 'さん、'));
+      title.appendChild(document.createElement('br'));
+      title.appendChild(document.createTextNode('どちらのお稽古ですか？'));
+    } else {
+      title.textContent = '誰の振替予約ですか？';
+    }
     students.forEach(function(s) {
       var btn = document.createElement('button');
       btn.className = 'sibling-btn';
@@ -2240,13 +2359,36 @@
       // 名前の下の行の右に、これからの振替と振替先が未定のお休みの件数（2026-12-06）
       var cnt = siblingCounts(s.bookings, today, function(b) { return daysLeft(b.deadline || monthEndAfter(b.absentDate, b.closure ? 2 : 1)); });
       var box = document.createElement('div');
-      box.appendChild(document.createTextNode(s.name || ''));
       var line = document.createElement('div');
-      line.className = 'sibling-info';
-      line.textContent = info;
+      if (isKeiko(s)) {
+        // 週2回の方：左に曜日の丸、右に「◯曜のお稽古」と時間
+        // きょうだいがいるとき（2026-12-18 夜・案1）：1行目にもとの名前（ほかの子と同じ大きさ）、2行目に「◯曜のお稽古　時間」
+        btn.className = 'sibling-btn keiko-btn';
+        box.className = 'day';
+        var maru = document.createElement('div'); maru.className = 'maru'; maru.textContent = s.regularDay;
+        var txt = document.createElement('div');
+        if (one) {
+          var ttl = document.createElement('div'); ttl.className = 'ttl'; ttl.textContent = s.regularDay + '曜のお稽古';
+          txt.appendChild(ttl);
+          line.className = 'time';
+          line.textContent = keikoTime(s.regularTime);
+        } else {
+          var nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = splitBase(s.name);
+          txt.appendChild(nm);
+          line.className = 'sub';
+          line.textContent = s.regularDay + '曜のお稽古\u3000' + keikoTime(s.regularTime);
+        }
+        txt.appendChild(line);
+        box.appendChild(maru);
+        box.appendChild(txt);
+      } else {
+        box.appendChild(document.createTextNode(s.name || ''));
+        line.className = 'sibling-info';
+        line.textContent = info;
+      }
       if (cnt.upcoming > 0) { var c1 = document.createElement('span'); c1.className = 'sib-count'; c1.textContent = '振替 ' + cnt.upcoming + '件'; line.appendChild(c1); }
       if (cnt.pending > 0) { var c2 = document.createElement('span'); c2.className = 'sib-count pend'; c2.textContent = '未定 ' + cnt.pending + '件'; line.appendChild(c2); }
-      box.appendChild(line);
+      if (!isKeiko(s)) box.appendChild(line);   // 週2回の行は時間の行の中に置いたまま
       btn.appendChild(box);
       btn.onclick = (function(sid) { return function() {
         if (state.stale) { whenFresh(function() { selectStudentBySid(sid); }); return; }
@@ -2255,6 +2397,7 @@
       container.appendChild(btn);
     });
     famEntryShow(students);   // ごきょうだいまとめて予約の入口（2026-12-06 直し4）
+    if (one) document.getElementById('siblingSub').style.display = 'none';   // 週2回の方だけ：「お名前を選んでください。」は出さない
   }
 
   function backToSibling() {
@@ -2653,7 +2796,8 @@
     if (state.changeMode) booked = slotsWithout(booked, state.changeMode.oldDate, state.changeMode.oldTime);   // 重なりは、変えようとしている古い予約を無いものとして見る
     var openSlots = daySlots.filter(function(s) {
       var k = s.date + '_' + s.time;
-      return bookedAll.indexOf(k) < 0 && s.remaining > 0 && !ownBookedHit(booked, state.student.regularTime, s.date, s.time);
+      return bookedAll.indexOf(k) < 0 && s.remaining > 0 && !ownBookedHit(booked, state.student.regularTime, s.date, s.time)
+        && !mateHit(state.student, s.date, s.time);   // 週2回の方：もう片方の曜日の行がいる時間（2026-12-18）
     });
 
     var startHour = shortStartHour(state.student.regularTime);
@@ -2793,6 +2937,56 @@
     });
   }
 
+  // 週2回の方（2026-12-18 設計_週2回の使い分け 7）：同じ人のほかの行（相方の行）がいる時間と、振替で座る時間が重なる枠か
+  //   座る時間＝枠の始まり〜始まり＋自分の長さ（読めなければ枠の長さ）。1分でも重なれば当たり・ぴったり続くのはよい
+  //   相方のいつもの時間：その日が相方の曜日で、相方がその日のお休みを登録していないとき
+  //   相方の予約：その日の相方の予約（始まり〜始まり＋相方の長さ）
+  //   mates＝[{ regularDay, regularTime, rescheduledDates, bookedSlots }]。時刻の読み方は ownBookedHit と同じ
+  // サーバー（Code.gs の mateClash_）と同じ決まり。tests/split_mate_book.test.js が 7-2 の表で確かめる
+  function mateHitIn(mates, selfRegularTime, dateStr, slotTime) {
+    var parse = function(t) {   // サーバーの timeToMinutes_ と同じ読み方
+      var parts = String(t || '').split('-');
+      if (parts.length !== 2) return null;
+      var a = parts[0].trim().split(':'), b = parts[1].trim().split(':');
+      var s = (parseInt(a[0], 10) || 0) * 60 + (parseInt(a[1], 10) || 0), e = (parseInt(b[0], 10) || 0) * 60 + (parseInt(b[1], 10) || 0);
+      return e > s ? { s: s, e: e } : null;
+    };
+    var slot = parse(slotTime);
+    if (!slot || !mates || !mates.length) return false;
+    var reg = parse(selfRegularTime);
+    var s0 = slot.s, e0 = slot.s + (reg ? reg.e - reg.s : slot.e - slot.s);
+    var dp = String(dateStr || '').split(/[\/\-]/);
+    var dt = dp.length === 3 ? new Date(parseInt(dp[0], 10), parseInt(dp[1], 10) - 1, parseInt(dp[2], 10)) : null;
+    var dow = (dt && !isNaN(dt.getTime())) ? ['日','月','火','水','木','金','土'][dt.getDay()] : '';
+    return mates.some(function(m) {
+      if (!m) return false;
+      var mreg = parse(m.regularTime);
+      // 相方のいつもの時間（その日のお休みが無いとき）
+      if (mreg && dow && String(m.regularDay || '').trim() === dow && (m.rescheduledDates || []).indexOf(dateStr) < 0) {
+        if (mreg.s < e0 && mreg.e > s0) return true;
+      }
+      // 相方の予約
+      return (m.bookedSlots || []).some(function(key) {
+        var k = String(key), i = k.indexOf('_');
+        if (i < 0 || k.slice(0, i) !== dateStr) return false;
+        var t = parse(k.slice(i + 1));
+        if (!t) return false;
+        var e1 = t.s + (mreg ? mreg.e - mreg.s : t.e - t.s);
+        return t.s < e0 && e1 > s0;
+      });
+    });
+  }
+  // self＝{ sid, name, regularTime }。state.students から相方の行（「（曜）」の形・同じ人・ちがう sid）を作って mateHitIn に渡す。相方がいなければ false
+  function mateHit(self, dateStr, slotTime) {
+    if (!self || !splitBase(self.name)) return false;
+    var key = personKey(self);
+    var mates = (state.students || []).filter(function(s) {
+      return s && s.sid !== self.sid && !!splitBase(s.name) && personKey(s) === key;
+    }).map(enrichStudent);
+    if (!mates.length) return false;
+    return mateHitIn(mates, self.regularTime, dateStr, slotTime);
+  }
+
   // 日時を変えるとき（2026-11-26・案 2-4）、変えようとしている古い予約（oldDate の oldTime）を外した予約の一覧。元の一覧は変えない
   function slotsWithout(bookedSlots, oldDate, oldTime) {
     var key = oldDate + '_' + oldTime;
@@ -2909,6 +3103,7 @@
       var k = s.date + '_' + s.time;
       if (bookedAll.indexOf(k) >= 0 || s.remaining <= 0) return false;
       if (ownBookedHit(booked, state.student.regularTime, s.date, s.time)) return false;   // 自分のほかの予約と重なる（続けて受けるのはよい）
+      if (mateHit(state.student, s.date, s.time)) return false;   // 週2回の方：もう片方の曜日の行がいる時間（2026-12-18）
       if (isMyRegularDay && ownTimeHit(state.student.regularTime, s.time, isAbsentDay)) return false;
       return true;
     });
@@ -3207,6 +3402,7 @@
     document.getElementById('doneActs').style.display = '';
     document.getElementById('freeDoneHints').style.display = 'none';
     document.getElementById('doneSibBtn').style.display = (state.students && state.students.length > 1) ? '' : 'none';
+    document.getElementById('doneSibBtn').textContent = onePerson(state.students) ? 'ほかの曜日のお稽古の予約をする' : 'ごきょうだいの予約をする';   // 週2回の方（2026-12-18）
     document.getElementById('doneReceiptLine').style.display = hasReceipt ? '' : 'none';
   }
   function doneClear() {
@@ -3261,7 +3457,7 @@
     });
   }
   function famEntryShow(students) {
-    var on = famEligible(students).length >= 2;
+    var on = famPeople(students) >= 2;   // 週2回の方の2行は1人と数える（2026-12-18）
     var el = document.getElementById('famEntry');
     if (el) el.style.display = on ? '' : 'none';
     var sub = document.getElementById('siblingSub');
@@ -3291,6 +3487,7 @@
       if (s.date !== dateStr) return false;
       if (booked.indexOf(s.date + '_' + s.time) >= 0) return false;
       if (ownBookedHit(booked, m.regularTime, s.date, s.time)) return false;
+      if (mateHit(m, s.date, s.time)) return false;   // 週2回の方：もう片方の曜日の行がいる時間（2026-12-18）
       if (isMyDay && ownTimeHit(m.regularTime, s.time, dateStr === m.absentDate)) return false;
       return true;
     });
